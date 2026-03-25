@@ -1,0 +1,271 @@
+{
+  "info": {
+    "name": "Upwork Email Tracker API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "accountId", "value": "" },
+    { "key": "emailId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"password123\"\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const r = pm.response.json();",
+                "pm.collectionVariables.set('token', r.accessToken);",
+                "pm.collectionVariables.set('refreshToken', r.refreshToken);"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"password123\"\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const r = pm.response.json();",
+                "pm.collectionVariables.set('token', r.accessToken);",
+                "pm.collectionVariables.set('refreshToken', r.refreshToken);"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/auth/refresh",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/auth/me",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "IMAP Accounts",
+      "item": [
+        {
+          "name": "Add Account (Gmail)",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/imap-accounts",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"your@gmail.com\",\n  \"password\": \"your-app-password\",\n  \"host\": \"imap.gmail.com\",\n  \"port\": 993,\n  \"tls\": true\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const r = pm.response.json();",
+                "if (r._id) pm.collectionVariables.set('accountId', r._id);"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Get All Accounts",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/imap-accounts",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Update Account",
+          "request": {
+            "method": "PUT",
+            "url": "{{base}}/imap-accounts/{{accountId}}",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Trigger Sync",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/imap-accounts/{{accountId}}/sync",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Delete Account",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base}}/imap-accounts/{{accountId}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Emails",
+      "item": [
+        {
+          "name": "Get Emails (all)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base}}/emails?page=1",
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "accountId", "value": "", "disabled": true },
+                { "key": "type", "value": "job", "disabled": true },
+                { "key": "isRead", "value": "false", "disabled": true },
+                { "key": "search", "value": "proposal", "disabled": true }
+              ]
+            },
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const r = pm.response.json();",
+                "if (r.emails && r.emails[0]) pm.collectionVariables.set('emailId', r.emails[0]._id);"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Get Email by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/emails/{{emailId}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Send Email",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/emails/send",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"imapAccountId\": \"{{accountId}}\",\n  \"to\": \"recipient@example.com\",\n  \"subject\": \"Hello from Upwork Tracker\",\n  \"text\": \"This is a test email.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Manual Email",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/emails/manual",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"imapAccountId\": \"{{accountId}}\",\n  \"from\": \"noreply@email.upwork.com\",\n  \"to\": \"your@gmail.com\",\n  \"subject\": \"New Job Invitation\",\n  \"text\": \"You have been invited to apply for a job.\",\n  \"type\": \"job\",\n  \"tags\": [\"important\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Mark Read",
+          "request": {
+            "method": "PUT",
+            "url": "{{base}}/emails/{{emailId}}/read",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isRead\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Tags",
+          "request": {
+            "method": "PUT",
+            "url": "{{base}}/emails/{{emailId}}/tags",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tags\": [\"urgent\", \"follow-up\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Email",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base}}/emails/{{emailId}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:5000/health"
+          }
+        }
+      ]
+    }
+  ]
+}
